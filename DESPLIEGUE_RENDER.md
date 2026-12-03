@@ -60,6 +60,35 @@ dinero). Lo arma el código, sin IA; no incluye saldos, llaves, posiciones ni op
 - Las filas con menos de 30 señales evaluadas llevan ⚠️ y el mensaje avisa que esas cifras no concluyen
   nada. Los acumulados dicen desde qué fecha cuentan (la del registro más antiguo que leyó).
 
+## Noticia de tendencia a 24 h (opcional)
+Apagada por defecto. Una vez al día arma UN texto corto que dice, para Bitcoin y Ethereum, si la
+**lectura técnica** del bot a 24 h es 🟢 alcista, 🔴 bajista o ⚪ sin dirección clara, para que la uses
+como noticia con tus clientes. Usa la misma regla del motor v2 (velas de 1 h, promedios de 12 y 48 h,
+movimiento de 24 h y RSI); no usa IA, no usa las llaves de Bitso y no opera.
+
+**Es una lectura de los datos de las últimas horas, no una predicción.** Los backtests del bot no
+muestran ventaja demostrada, así que la noticia nunca dice "subirá", "bajará" ni da una probabilidad.
+Para que tus clientes puedan juzgarla, cada noticia incluye un **registro propio**: cada lectura con
+dirección se guarda con el precio de Bitso y, a las 24 h, se anota si el precio se movió en esa
+dirección. El texto dice cuántas coincidieron (con ⚠️ mientras haya menos de 30 medidas) y recuerda que
+una moneda al aire acierta cerca de 50 %. Termina con el aviso de simulador educativo / no es asesoría
+financiera.
+- `NOTICIA_TENDENCIA=vista_previa`: manda el texto **solo a tu chat privado** (`TELEGRAM_CHAT_ID`) con el
+  encabezado "VISTA PREVIA". Empieza por aquí: de ahí lo copias a tu página.
+- `NOTICIA_TENDENCIA=publicar` + `NOTICIA_TENDENCIA_ID=@nombre_del_canal`: lo publica en ese canal de
+  Telegram (el bot debe ser administrador con permiso solo para publicar). Si el id no es válido, no
+  publica y se queda en vista previa.
+- `NOTICIA_TENDENCIA_HORA` (0-23, por defecto 8): hora de CDMX a partir de la cual sale.
+- Variables propias: no son `TELEGRAM_CANAL_ID` ni las del resumen diario; no cambian a dónde van las
+  señales ni el resumen.
+- En Firebase solo escribe en su propia ruta `noticia_tendencia` (el aviso del día, el texto de la
+  última noticia y el registro de lecturas). No escribe en ninguna ruta abierta o pública: esa ruta
+  cuelga de la ruta secreta del bot (`FIREBASE_RUTA`), así que tu página no la lee directamente; el
+  texto se copia desde Telegram. Si Render reinicia el servicio, la noticia de ese día puede repetirse
+  una vez.
+- Si el bot estuvo apagado más de 26 h después de una lectura, esa lectura queda como "omitida" y no
+  cuenta en el registro.
+
 ## Cosas a saber
 - Render gratis puede reiniciar el servicio en cualquier momento; el estado vive en Firebase,
   así que retoma solo, con un hueco de 1 a 2 minutos.

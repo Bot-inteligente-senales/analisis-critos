@@ -210,6 +210,11 @@ def main():
         resumen_publico.iniciar(modulo)
     except Exception:
         traceback.print_exc()
+    try:   # Noticia diaria de tendencia a 24 h (NOTICIA_TENDENCIA=vista_previa|publicar): apagada por defecto. Un fallo aquí no detiene al bot.
+        import noticia_tendencia
+        noticia_tendencia.iniciar(modulo)
+    except Exception:
+        traceback.print_exc()
     print("🚀 Worker en marcha")
     bucle(modulo, st)
 

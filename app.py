@@ -1457,6 +1457,10 @@ AUTO_TP_PCT = 5.0
 AUTO_SL_PCT = 1.0
 AUTO_MAX_PERDIDAS_SEGUIDAS = 2
 AUTO_LIBROS = {"BTC": "btc_mxn", "ETH": "eth_mxn"}
+# Guarda de deslizamiento: antes de comprar se vuelve a leer el precio de Bitso y, si se movió más de
+# este % (arriba o abajo) desde que se calculó la señal, o no se pudo leer, no se compra. Solo puede
+# impedir una compra, nunca crea una, y no se aplica a las ventas (para no dejar atrapada una posición).
+DESLIZAMIENTO_MAXIMO_PCT = max(0.05, min(_a_decimal(_secreto("DESLIZAMIENTO_MAXIMO_PCT", 0.5), 0.5), 5.0))
 
 
 def _auto_ruta():
@@ -1714,12 +1718,24 @@ def auto_comprar(simbolo, precio, probabilidad, gemini_valido, segunda, senal="B
             "warning",
         )
         return
+    # Guarda de deslizamiento: el precio de la señal puede tener segundos (ciclo, IAs, Telegram)
+    precio_vigente = obtener_precio_bitso(AUTO_LIBROS[simbolo])
+    if not precio_vigente or precio_vigente <= 0 or not precio or precio <= 0:
+        _auto_aviso(f"🛑 Compra automática de {simbolo} omitida: no pude leer el precio actual de Bitso.")
+        return
+    desliz_antes = (precio_vigente - precio) / precio * 100
+    if abs(desliz_antes) > DESLIZAMIENTO_MAXIMO_PCT:
+        _auto_aviso(
+            f"🛑 Compra automática de {simbolo} omitida: el precio se movió {desliz_antes:+.2f}% "
+            f"desde la señal (tope ±{DESLIZAMIENTO_MAXIMO_PCT:g}%)."
+        )
+        return
     # El costo máximo queda por debajo del monto (la comisión de Bitso se cobra en la moneda)
-    cantidad = _auto_redondear(monto * (1 - COMISION - 0.002) / precio)
+    cantidad = _auto_redondear(monto * (1 - COMISION - 0.002) / precio_vigente)
     if cantidad <= 0:
         return
     orden = colocar_orden_bitso(
-        AUTO_LIBROS[simbolo], "buy", f"{cantidad:.8f}", precio, tipo="market"
+        AUTO_LIBROS[simbolo], "buy", f"{cantidad:.8f}", precio_vigente, tipo="market"
     )
     if not orden or orden.get("error") or not orden.get("oid"):
         _auto_aviso(
@@ -1755,9 +1771,11 @@ def auto_comprar(simbolo, precio, probabilidad, gemini_valido, segunda, senal="B
     )
     guardado, detalle = guardar_datos()
     coincide = coincidencia_ias(senal, gemini_valido, segunda)
+    desliz = (fill["precio"] - precio) / precio * 100
     _auto_aviso(
         f"🟢 COMPRA AUTOMÁTICA {simbolo}\n"
         f"💵 Gastado: ${costo:,.2f} MXN @ ${fill['precio']:,.2f}\n"
+        f"📏 Deslizamiento vs señal: {desliz:+.2f}%\n"
         f"🎯 Fuerza de la señal: {probabilidad:.1f}% | 🤝 IAs coinciden: {coincide}\n"
         f"🛡️ Salida: +{AUTO_TP_PCT}% / -{AUTO_SL_PCT}% (o señal contraria)"
         + ("" if guardado else f"\n⚠️ No se pudo guardar el estado: {detalle}"),

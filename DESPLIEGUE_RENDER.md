@@ -89,6 +89,21 @@ financiera.
 - Si el bot estuvo apagado más de 26 h después de una lectura, esa lectura queda como "omitida" y no
   cuenta en el registro.
 
+## Guarda de deslizamiento en la compra automática
+Solo aplica si activas `OPERAR_AUTOMATICO` (dinero real). Una señal puede tener segundos de antigüedad cuando
+llega a la orden (ciclo, segunda opinión de las IAs, envío a Telegram). Justo antes de mandar la orden de
+compra el bot vuelve a leer el precio de Bitso y **no compra** si:
+- el precio se movió más de `DESLIZAMIENTO_MAXIMO_PCT` desde que se calculó la señal (por defecto **0.5 %**,
+  hacia arriba o hacia abajo; se acota entre 0.05 y 5), o
+- no pudo leer el precio actual.
+
+En esos casos te avisa por Telegram ("Compra automática de BTC omitida: ...") y no cambia nada de lo guardado.
+Esta guarda **solo puede impedir una compra, nunca crea una**, y **no se aplica a las ventas** (TP, SL o señal
+contraria): bloquear una venta podría dejarte atrapado en una posición que pierde. Además, la cantidad se calcula
+con el precio de ese instante, así que el costo no pasa del monto configurado aunque subas el tope.
+El aviso de cada compra automática trae ahora una línea "Deslizamiento vs señal" con la diferencia entre el
+precio ejecutado y el de la señal, para medir cuánto cuesta en la práctica.
+
 ## Cosas a saber
 - Render gratis puede reiniciar el servicio en cualquier momento; el estado vive en Firebase,
   así que retoma solo, con un hueco de 1 a 2 minutos.

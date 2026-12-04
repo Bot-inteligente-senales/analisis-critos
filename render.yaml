@@ -22,6 +22,8 @@ services:
         value: "50"
       - key: MONTO_MAXIMO_DIARIO
         value: "100"
+      - key: DESLIZAMIENTO_MAXIMO_PCT
+        value: "0.5"
       - key: VIGIA
         sync: false
       - key: VIGIA_ACCIONES
